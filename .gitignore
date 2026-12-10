@@ -1,0 +1,20 @@
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Python / Backend
+backend/.venv/
+**/__pycache__/
+**/*.py[cod]
+**/.pytest_cache/
+.venv/
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
