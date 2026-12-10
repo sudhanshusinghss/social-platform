@@ -34,25 +34,11 @@ cd D:\social-platform\backend
 uv run pytest -v
 ```
 
-## Deploying to Railway or Render
+## $0/Month Forever Interview Deployment (No Expiry, No Credit Card)
 
-First, push `D:\social-platform` to a GitHub repository (`.gitignore` excludes `.env`, `.venv`, and `node_modules`).
-
-### Option 1: Railway (Recommended for Multi-Container Docker)
-1. Create a new Railway project and add **PostgreSQL** and **Redis** services.
-2. Add **3 services from your GitHub repo**:
-   - **API** (Root Directory: `backend`, Dockerfile: `backend/Dockerfile`):
-     - Pre-deploy / Start command: `alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT`
-     - Variables: `DATABASE_URL=${{Postgres.DATABASE_URL}}`, `REDIS_URL=${{Redis.REDIS_URL}}`, `JWT_SECRET_KEY=<random-32+-char-secret>`, `CORS_ORIGINS=<your-frontend-https-url>`
-     - Generate a public domain (e.g. `https://pulse-api.up.railway.app`).
-   - **Worker** (Root Directory: `backend`, Dockerfile: `backend/Dockerfile`):
-     - Start command: `python -m app.workers.like_worker`
-     - Variables: `DATABASE_URL=${{Postgres.DATABASE_URL}}`, `REDIS_URL=${{Redis.REDIS_URL}}`
-   - **Frontend** (Root Directory: `frontend`, Dockerfile: `frontend/Dockerfile`):
-     - Variables: `VITE_API_URL=https://<your-api-domain>`
-     - Generate a public domain, then copy it into `CORS_ORIGINS` on the **API** service.
-
-### Option 2: Render (Using `render.yaml` Blueprint)
-1. Push your repo to GitHub, then in Render choose **New -> Blueprint** and select the repo.
-2. Render creates `pulse-db` (Postgres), `pulse-redis` (Key Value), `pulse-api`, `pulse-worker`, and `pulse-frontend` (note: Render background `worker` services require a paid/starter plan, whereas Railway runs all 5 containers on its hobby/trial tier).
-3. Set `VITE_API_URL` on `pulse-frontend` to your `pulse-api` URL, and `CORS_ORIGINS` on `pulse-api` to your `pulse-frontend` URL.
+1. **PostgreSQL (Neon.tech — Free Forever)**: Create a free project on https://neon.tech and copy the `postgresql://...` connection string.
+2. **Redis (Redis Cloud — Free Forever)**: Create a free 30 MB database on https://redis.io/cloud and copy the `redis://default:<password>@<host>:<port>` URL.
+3. **Backend + Frontend (Render — Free Forever)**:
+   - In Render, click **New → Blueprint** and select your GitHub repo (`render.yaml`).
+   - Paste your Neon `DATABASE_URL` and Redis Cloud `REDIS_URL` into `pulse-api`. (`RUN_EMBEDDED_WORKER=true` runs the Redis Streams worker inside the free web service, and `SEED_DEMO_DATA=true` populates demo data automatically.)
+   - Set `VITE_API_URL` on `pulse-frontend` to your `pulse-api` URL, and `CORS_ORIGINS` on `pulse-api` to your `pulse-frontend` URL.

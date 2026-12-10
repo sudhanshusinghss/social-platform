@@ -1,14 +1,4 @@
-databases:
-  - name: pulse-db
-    plan: free
-
 services:
-  - type: keyvalue
-    name: pulse-redis
-    plan: free
-    maxmemoryPolicy: noeviction
-    ipAllowList: []
-
   - type: web
     name: pulse-api
     runtime: docker
@@ -19,36 +9,17 @@ services:
     healthCheckPath: /health
     envVars:
       - key: DATABASE_URL
-        fromDatabase:
-          name: pulse-db
-          property: connectionString
+        sync: false
       - key: REDIS_URL
-        fromService:
-          type: keyvalue
-          name: pulse-redis
-          property: connectionString
+        sync: false
       - key: JWT_SECRET_KEY
         generateValue: true
+      - key: RUN_EMBEDDED_WORKER
+        value: "true"
+      - key: SEED_DEMO_DATA
+        value: "true"
       - key: CORS_ORIGINS
         sync: false
-
-  - type: worker
-    name: pulse-worker
-    runtime: docker
-    plan: starter
-    dockerfilePath: ./backend/Dockerfile
-    dockerContext: ./backend
-    dockerCommand: python -m app.workers.like_worker
-    envVars:
-      - key: DATABASE_URL
-        fromDatabase:
-          name: pulse-db
-          property: connectionString
-      - key: REDIS_URL
-        fromService:
-          type: keyvalue
-          name: pulse-redis
-          property: connectionString
 
   - type: web
     name: pulse-frontend

@@ -234,9 +234,29 @@ async def consume_once(
     )
 
 
-async def run_worker() -> None:
-    """Run the continuous Redis Streams write-behind worker loop."""
+async def run_worker_loop(stop_event: asyncio.Event) -> None:
+    """Poll Redis Streams and flush batched likes until stop_event is set."""
     redis = get_redis_client()
+    logger.info(
+        "Starting like worker (stream=%s, group=%s)",
+        settings.LIKE_STREAM_KEY,
+        settings.LIKE_CONSUMER_GROUP,
+    )
+    while not stop_event.is_set():
+        try:
+            processed = await consume_once(redis, block_ms=1000)
+            if processed:
+                logger.info("Flushed batch of %d like event(s) to PostgreSQL", processed)
+        except asyncio.CancelledError:
+            logger.info("Worker cancelled, shutting down.")
+            raise
+        except Exception:
+            logger.exception("Like worker iteration failed; retrying in 2s")
+            await asyncio.sleep(2)
+
+
+async def run_worker() -> None:
+    """Run the standalone Redis Streams write-behind worker process."""
     stop_event = asyncio.Event()
 
     loop = asyncio.get_running_loop()
@@ -247,18 +267,10 @@ async def run_worker() -> None:
             # Windows event loops do not support add_signal_handler
             pass
 
-    logger.info(
-        "Starting like worker (stream=%s, group=%s)",
-        settings.LIKE_STREAM_KEY,
-        settings.LIKE_CONSUMER_GROUP,
-    )
     try:
-        while not stop_event.is_set():
-            processed = await consume_once(redis, block_ms=1000)
-            if processed:
-                logger.info("Flushed batch of %d like event(s) to PostgreSQL", processed)
+        await run_worker_loop(stop_event)
     except asyncio.CancelledError:
-        logger.info("Worker cancelled, shutting down.")
+        pass
     finally:
         await close_redis_client()
         await engine.dispose()

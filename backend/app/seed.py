@@ -75,7 +75,7 @@ DEMO_LIKES = [
 ]
 
 
-async def seed() -> None:
+async def seed(*, dispose_engine: bool = True) -> None:
     now = datetime.now(timezone.utc)
     hashed_pw = hash_password(DEMO_PASSWORD)
 
@@ -184,7 +184,8 @@ async def seed() -> None:
                     update(Post).where(Post.id == post.id).values(like_count=count)
                 )
 
-    await engine.dispose()
+    if dispose_engine:
+        await engine.dispose()
     print("Seeded 7 demo users, 6 posts, follow relationships, and likes.")
 
 
